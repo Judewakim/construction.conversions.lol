@@ -1,0 +1,11 @@
+{
+    "Records": [
+      {
+        "s3": {
+          "bucket": { "name": "construction.conversions.lol" },
+          "object": { "key": "uploads/test.pdf" }
+        }
+      }
+    ]
+  }
+  
