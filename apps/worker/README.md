@@ -39,6 +39,13 @@ pip install -r requirements.txt
 python worker.py
 ```
 
+### Run in Dev Mode (Test with Sample Event)
+```bash
+cd apps/worker
+python worker.py --dev
+```
+This processes a sample S3 event without requiring SQS.
+
 ## Testing
 
 ### Send Test Message to SQS

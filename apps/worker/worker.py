@@ -82,6 +82,28 @@ def process_message(message: Dict[str, Any]) -> bool:
             tmp_path = tmp_file.name
             
         try:
+            # Debug: Test AWS connectivity
+            import boto3
+            s3_client = boto3.client(
+                's3',
+                region_name=os.getenv("AWS_REGION"),
+                aws_access_key_id=os.getenv("AWS_ACCESS_KEY_ID"),
+                aws_secret_access_key=os.getenv("AWS_SECRET_ACCESS_KEY")
+            )
+            logger.info(f"DEBUG: Testing S3 connectivity for bucket: {bucket}, key: {key}")
+            logger.info(f"DEBUG: AWS credentials - Access Key: {os.getenv('AWS_ACCESS_KEY_ID')[:10]}..., Region: {os.getenv('AWS_REGION')}")
+            
+            # Check container time
+            import datetime
+            logger.info(f"DEBUG: Container time: {datetime.datetime.utcnow()}")
+            try:
+                response = s3_client.head_object(Bucket=bucket, Key=key)
+                logger.info(f"DEBUG: HeadObject successful: {response}")
+            except Exception as e:
+                logger.error(f"DEBUG: HeadObject failed with error: {e}")
+                logger.error(f"DEBUG: This is likely a time synchronization issue between Docker and AWS")
+                raise e
+            
             download_s3_object(bucket, key, tmp_path)
             logger.info(f"Downloaded {key} to {tmp_path}")
             
@@ -178,4 +200,23 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    
+    # Dev mode for local testing
+    if len(sys.argv) > 1 and sys.argv[1] == "--dev":
+        # Sample S3 event for testing
+        sample_event = {
+            "Records": [{
+                "s3": {
+                    "bucket": {"name": "test-bucket"},
+                    "object": {"key": "uploads/test-user/sample.pdf"}
+                }
+            }]
+        }
+        
+        print("Running in dev mode with sample event...")
+        message = {"Body": json.dumps(sample_event)}
+        success = process_message(message)
+        print(f"Processing result: {'Success' if success else 'Failed'}")
+    else:
+        main()

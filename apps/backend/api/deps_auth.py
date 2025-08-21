@@ -48,16 +48,20 @@ async def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security)
 ) -> Dict[str, str]:
     try:
+        print(f"DEBUG: Starting authentication")
         token = credentials.credentials
+        print(f"DEBUG: Token received, length: {len(token)}")
         jwks = await get_jwks()
         signing_key = get_signing_key(token, jwks)
         
+        print(f"DEBUG: audience={settings.cognito_audience}, issuer={settings.cognito_issuer}")
         payload = jwt.decode(
             token,
             signing_key,
             algorithms=[settings.jwt_algorithms],
             audience=settings.cognito_audience,
             issuer=settings.cognito_issuer,
+            options={"verify_at_hash": False}
         )
         
         return {
@@ -67,6 +71,13 @@ async def get_current_user(
         }
         
     except JWTError as e:
+        print(f"DEBUG: JWTError: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=f"Token validation failed: {str(e)}"
+        )
+    except Exception as e:
+        print(f"DEBUG: Unexpected error: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=f"Token validation failed: {str(e)}"

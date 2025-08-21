@@ -40,10 +40,11 @@ Runs on http://localhost:3000
 
 **Backend + Worker (Docker):**
 ```bash
-docker-compose up --build
+docker compose up --build
 ```
 - Backend runs on http://localhost:8000
 - Worker runs in background
+- Uses `.env.example` files with placeholder values
 
 ## Environment Variables
 
@@ -140,6 +141,53 @@ CREATE TABLE documents (
   total DECIMAL,
   line_items JSONB
 );
+```
+
+## Testing
+
+### Test Backend Health
+```bash
+curl http://localhost:8000/ping
+# Expected: {"status":"ok"}
+```
+
+### Test Presigned Upload (with dummy JWT)
+```bash
+# Create a dummy JWT for testing (replace with real token in production)
+DUMMY_JWT="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ0ZXN0LXVzZXIiLCJlbWFpbCI6InRlc3RAZXhhbXBsZS5jb20ifQ.dummy"
+
+curl -X POST http://localhost:8000/uploads/presign \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $DUMMY_JWT" \
+  -d '{"filename": "test.pdf", "contentType": "application/pdf"}'
+```
+
+### Test Worker Locally
+
+Create a test event file:
+```bash
+# Create test-event.json
+echo '{
+  "Records": [{
+    "s3": {
+      "bucket": {"name": "test-bucket"},
+      "object": {"key": "uploads/test-user/test-document.pdf"}
+    }
+  }]
+}' > test-event.json
+```
+
+Run worker in dev mode:
+```bash
+cd apps/worker
+python -c "
+import json
+from worker import process_message
+with open('../test-event.json') as f:
+    event = json.load(f)
+    message = {'Body': json.dumps(event)}
+    process_message(message)
+"
 ```
 
 ## S3 → SQS Setup

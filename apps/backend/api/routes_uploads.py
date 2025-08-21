@@ -15,6 +15,7 @@ async def create_presigned_url(
     request: PresignRequest,
     current_user: Dict[str, str] = Depends(get_current_user)
 ):
+    print(f"DEBUG: Route called with request: {request}")
     # Validate file extension
     filename_lower = request.filename.lower()
     if not any(filename_lower.endswith(ext) for ext in ALLOWED_EXTENSIONS):

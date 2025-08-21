@@ -13,9 +13,21 @@ setup_cors(app)
 async def health_check():
     return HealthResponse(status="ok")
 
+@app.post("/test")
+async def test_route():
+    import logging
+    logging.basicConfig(level=logging.INFO)
+    logger = logging.getLogger(__name__)
+    logger.info("DEBUG: Test route called")
+    return {"message": "test works"}
+
 # Include routers
 app.include_router(routes_uploads.router, prefix="/uploads", tags=["uploads"])
 app.include_router(routes_documents.router, prefix="/documents", tags=["documents"])
+
+@app.get("/")
+def read_root():
+    return {"status": "ok"}
 
 if __name__ == "__main__":
     import uvicorn
